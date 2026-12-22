@@ -332,3 +332,60 @@ Recall@5/10/20, full-ranking MRR, and canonical BCY for every method; graph
 expansion rankings are first limited to released files. It needs no CodeNib
 install, no model, and no network after the download. On `07014c9` and on
 `3942629` it reproduces all 2,760 per-sample metric cells of each method.
+
+## prod-code
+
+Submitted by Alexander Panasenko, who maintains
+[prod-code](https://github.com/alex09x/prod-code) (MIT OR Apache-2.0).
+Discussion: [issue #19](https://github.com/eyuansu62/agent-retrieval-bench/issues/19).
+
+prod-code runs code navigation, builds and tests for coding agents on a
+worker. Its `code_search` tool ranks either declarations or, with
+`files: true`, files. File ranking combines full-text and path matches with
+declaration names and links between files. It uses no embeddings, no GPU and
+no model.
+
+### Results, all 345 positive samples
+
+| Method | Recall@5 | Recall@20 | MRR | BCY@8k |
+| --- | ---: | ---: | ---: | ---: |
+| prod-code 0.6.1, file mode (developed on all 345 samples) | 0.5501 | 0.7694 | 0.4928 | 0.5728 |
+| prod-code 0.6.1, declaration mode | 0.1775 | 0.3821 | 0.1471 | 0.2143 |
+
+Issue #19 describes the declaration mode: ranked symbols, each file kept at
+its first occurrence. File mode came with v0.6.0, after the issue was opened,
+and returns files directly.
+
+File mode per task, Recall@5 / Recall@20 / MRR:
+
+| Task | n | prod-code 0.6.1 |
+| --- | ---: | --- |
+| trace2code | 101 | 0.764 / 0.942 / 0.671 |
+| comment2context | 80 | 0.300 / 0.585 / 0.288 |
+| code2test | 106 | 0.601 / 0.798 / 0.503 |
+| edit2ripple | 58 | 0.430 / 0.670 / 0.446 |
+
+### Tuning
+
+File ranking was developed on ARB. Its rules and weights were chosen while
+looking at scores on all 345 samples, so neither half of the dev/held-out
+split is held out for prod-code and the split is not reported.
+
+Gin supplies 88 samples. Without it, file mode has Recall@20 0.7073 and
+MRR 0.3874.
+
+### Method, versions and rescoring
+
+Released corpus, one `code_search` call per sample with a limit of 100, the
+query object as JSON with sorted keys, no truncation. The given file stays in
+the `comment2context` ranking. No sample failed. Rankings hold 94 to 100 files
+in file mode, which bounds MRR. A second run gave identical rankings.
+
+Indexing a snapshot took 0.34 s at the median and 7.00 s at most, and a query
+0.09 s and 1.75 s, on an AMD Ryzen 9 7950X3D. No model is called. The
+selective-retrieval subsets were not run.
+
+Evaluator `9e4d68937f29d5967afd62f4f6a24c1478298133`, dataset revision
+`5901e1ee3aff048290db72edf9c63bc498b79ea3`. The runner, the full rankings with
+the raw answers, `rescore.py` and checksums are in the prod-code repository at
+[`benchmarks/agent-retrieval-bench`](https://github.com/alex09x/prod-code/tree/e0afa207c3560a4918f93d17916dcb548f7d6cbe/benchmarks/agent-retrieval-bench).
