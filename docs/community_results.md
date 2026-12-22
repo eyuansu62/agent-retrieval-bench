@@ -349,7 +349,7 @@ no model.
 
 | Method | Recall@5 | Recall@20 | MRR | BCY@8k |
 | --- | ---: | ---: | ---: | ---: |
-| prod-code 0.6.1, file mode | 0.5501 | 0.7694 | 0.4928 | 0.5728 |
+| prod-code 0.6.1, file mode (developed on all 345 samples) | 0.5501 | 0.7694 | 0.4928 | 0.5728 |
 | prod-code 0.6.1, declaration mode | 0.1775 | 0.3821 | 0.1471 | 0.2143 |
 
 Issue #19 describes the declaration mode: ranked symbols, each file kept at
