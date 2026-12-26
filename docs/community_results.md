@@ -192,6 +192,9 @@ BCY@4k is 0.4268, BCY@16k is 0.6114 and BCY@32k is 0.6481.
 
 The split is the same as for Oko above.
 
+Earlier Lupa versions were evaluated on the held-out split. The reported
+version was selected before its held-out evaluation.
+
 | Split | n | Recall@5 | Recall@20 | MRR |
 | --- | ---: | ---: | ---: | ---: |
 | dev | 164 | 0.5183 | 0.6733 | 0.4958 |
