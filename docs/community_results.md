@@ -162,6 +162,95 @@ The issue compared Oko with RepoMap, Lexical, and BM25 rerun locally at
 0.205 (Recall@20 / MRR / BCY@8k). That RepoMap run predates the determinism fix
 in #3 and is not comparable with a RepoMap rerun after it.
 
+## Oko + Lupa
+
+Submitted by Bart Tyrpien, who maintains [Oko](https://github.com/bartlomein/oko)
+(MIT) and [Lupa](https://huggingface.co/bartlomein/lupa-68m) (Apache-2.0).
+
+This is the same search tool as [above](#oko), with a different reranker. Lupa
+is an open 68M-parameter model that runs on your own computer. It replaces Jev,
+the paid API used in the results above, and is the default since Oko 1.0.0.
+
+### Results, all 345 positive samples
+
+One run.
+
+| Method | Recall@5 | Recall@20 | MRR | BCY@8k |
+| --- | ---: | ---: | ---: | ---: |
+| Oko 1.0.0, Lupa 68M | 0.4797 | 0.6481 | 0.4199 | 0.5111 |
+
+BCY@4k is 0.4268, BCY@16k is 0.6114 and BCY@32k is 0.6481.
+
+| Task | n | Recall@5 | Recall@20 | MRR |
+| --- | ---: | ---: | ---: | ---: |
+| trace2code | 101 | 0.8135 | 0.9422 | 0.7295 |
+| comment2context | 80 | 0.3208 | 0.5000 | 0.3438 |
+| code2test | 106 | 0.3805 | 0.6006 | 0.2627 |
+| edit2ripple | 58 | 0.2989 | 0.4267 | 0.2726 |
+
+### Dev and held-out halves
+
+The split is the same as for Oko above.
+
+Earlier Lupa versions were evaluated on the held-out split. The reported
+version was selected before its held-out evaluation.
+
+| Split | n | Recall@5 | Recall@20 | MRR |
+| --- | ---: | ---: | ---: | ---: |
+| dev | 164 | 0.5183 | 0.6733 | 0.4958 |
+| heldout | 181 | 0.4448 | 0.6252 | 0.3510 |
+
+I compared versions of Lupa on the dev half while building it, so the held-out
+row is the better guide. Some earlier versions had been scored on the held-out
+half too. I picked this version before scoring it there. It had two earlier
+full runs on a build from before Oko 1.0.0, with the same overall scores. Oko's
+own search settings were tuned on the dev half, as described above.
+
+No ARB repository is in Lupa's training data, checked by repository name. This
+does not cover the training data of its base model,
+[Ettin 68M](https://huggingface.co/cross-encoder/ettin-reranker-68m-v1).
+
+### Method and versions
+
+Source access, query, ranking and scoring are the same as for Oko above. The
+same 60 queries are cut at 4,000 bytes. Lupa scored all 345 samples. None
+failed or was retried. The selective-retrieval subsets were not run.
+
+| Item | Value |
+| --- | --- |
+| Evaluator | this repository at `07014c986f3deadb1548c62b32c0ffbe6a81465d`, unmodified |
+| Dataset | the same four `samples.jsonl` files as above |
+| Oko | [v1.0.0](https://github.com/bartlomein/oko/releases/tag/v1.0.0) release binary, run on 2026-12-26 |
+| Lupa | revision [`5e0574b`](https://huggingface.co/bartlomein/lupa-68m/tree/5e0574bc1de314cdfcddb0d3394322b1498a0a89), as installed by Oko, default settings |
+| Harness | [`arb.py`](https://github.com/bartlomein/oko/blob/v1.0.0/scripts/benchmark-public/replay/arb.py) in the Oko repository |
+
+There is no API cost. A search took 3.6 seconds at the median and 10.0 at most
+on an Apple M2 Max.
+
+### Rescoring
+
+The rankings, the list of cut queries, `rescore.py` and checksums are in the
+Oko repository, in [`details/`](https://github.com/bartlomein/oko/tree/269d242e2cf597bf50b688b7e30884f560e56ae1/benchmarks/published/1.0.0/agent-retrieval-bench/details). Rescoring needs no Oko, Lupa or network. It gives the same
+numbers on `07014c9` and `5e79bc3`. From the root of this repository, after
+downloading the four v2 positive subsets:
+
+```bash
+git clone https://github.com/bartlomein/oko /tmp/oko
+git -C /tmp/oko checkout 269d242e2cf597bf50b688b7e30884f560e56ae1
+(cd /tmp/oko/benchmarks/published/1.0.0/agent-retrieval-bench/details && shasum -a 256 -c SHA256SUMS)
+python /tmp/oko/benchmarks/published/1.0.0/agent-retrieval-bench/details/rescore.py --corpus-root data/corpus
+```
+
+To run it again from the Oko repository, with Oko 1.0.0 and Lupa installed:
+
+```bash
+python3 scripts/benchmark-public/replay/arb.py --fetch
+oko lupa start
+python3 scripts/benchmark-public/replay/arb.py --split all --jev --env OKO_RERANKER=lupa --binary "$(which oko)"
+```
+
+`--jev` only turns reranking on. `OKO_RERANKER=lupa` picks Lupa.
+
 ## CodeNib
 
 Submitted by the CodeNib maintainers ([CodeNib](https://github.com/sysevol-ai/CodeNib),
