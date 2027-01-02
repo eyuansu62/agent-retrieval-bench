@@ -389,3 +389,34 @@ Evaluator `9e4d68937f29d5967afd62f4f6a24c1478298133`, dataset revision
 `5901e1ee3aff048290db72edf9c63bc498b79ea3`. The runner, the full rankings with
 the raw answers, `rescore.py` and checksums are in the prod-code repository at
 [`benchmarks/agent-retrieval-bench`](https://github.com/alex09x/prod-code/tree/e0afa207c3560a4918f93d17916dcb548f7d6cbe/benchmarks/agent-retrieval-bench).
+
+## Stratum
+
+[Aryan Saini](https://github.com/AryanSaini26) maintains
+[Stratum](https://github.com/AryanSaini26/CodeAtlas) and submitted this
+task-specific comparison in [issue #22](https://github.com/eyuansu62/agent-retrieval-bench/issues/22).
+
+### Results on v2_trace2code only
+
+Mean over all 101 samples from 98 snapshots. MRR@20 assigns zero when the
+first relevant file falls outside the saved top 20.
+
+| Indexed chunks | Recall@5 | Recall@20 | MRR@20 |
+| --- | ---: | ---: | ---: |
+| File and symbol | 0.2673 | 0.5908 | 0.1843 |
+| File only | 0.1931 | 0.4620 | 0.1470 |
+
+Stratum (`e198c15c`) groups the released chunks by path in corpus order,
+indexes them in SQLite FTS5 and ranks files locally using the serialized
+ARB query, clipped to 16,384 characters. Both variants keep every file
+eligible and use the same ranking parameters. No ranking parameters were
+tuned on ARB samples. The file-only comparison was added after feedback
+on the first run. Symbol chunks can supply text missing from truncated
+file chunks as well as repeat text.
+
+[Runner and reproduction steps](https://github.com/AryanSaini26/CodeAtlas/tree/4067992de9ae168765c89aaaad948284c169e274/benchmarks/field/tracebacks#root-cause-retrieval)
+use ARB `5e79bc34` and the dataset at `5901e1ee`. Saved rankings for
+[file and symbol](https://github.com/AryanSaini26/CodeAtlas/blob/4067992de9ae168765c89aaaad948284c169e274/benchmarks/field/tracebacks/arb.jsonl)
+and [file only](https://github.com/AryanSaini26/CodeAtlas/blob/4067992de9ae168765c89aaaad948284c169e274/benchmarks/field/tracebacks/arb.file.jsonl)
+include an internal body-search baseline. The table uses the rows with
+`method=stratum`.
